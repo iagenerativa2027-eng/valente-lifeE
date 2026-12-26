@@ -295,17 +295,21 @@ const satelite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services
 botao("SATÉLITE",b=>{if(map.hasLayer(satelite)){map.removeLayer(satelite);b.textContent="SATÉLITE"}else{satelite.addTo(map);b.textContent="MAPA COMUM"}})});
 </script>
 <style>#ar{position:fixed;inset:0;z-index:2000;background:#000;display:none}#ar video{width:100%;height:100%;object-fit:cover}#ar .hud{position:absolute;left:12px;right:12px;background:rgba(16,21,27,.75);padding:12px;border-radius:12px;text-align:center}#arTopo{top:14px;color:#e4b95f;font-weight:bold}#arBase{bottom:16px}#arSeta{position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px;fill:#e4b95f;stroke:#10151b;stroke-width:3}</style>
-<div id="ar"><video autoplay playsinline muted></video><div class="hud" id="arTopo"></div><svg id="arSeta" viewBox="0 0 100 100"><path d="M50 4 88 92 50 72 12 92Z"/></svg><div class="hud" id="arBase"><div id="arInfo"></div><button id="arSair">FECHAR CÂMERA</button></div></div>
+<div id="ar"><video autoplay playsinline muted></video><div class="hud" id="arTopo"></div><svg id="arSeta" viewBox="0 0 100 100"><path d="M50 4 88 92 50 72 12 92Z"/></svg><div class="hud" id="arBase"><div id="arInfo"></div><select id="arSel"></select> <button id="arSair">FECHAR CÂMERA</button></div></div>
 <script>
 "use strict";
 window.addEventListener("load",()=>{
 const el=id=>document.getElementById(id),tela=el("ar"),video=tela.querySelector("video"),linha=el("taskSave")&&el("taskSave").parentNode;
 if(!linha)return;
 let rumo=null,fluxo=null,relogio=null;
+const lista=el("arSel");lista.add(new Option("Próxima missão (automática)",""));
+[...new Set(routine.filter(r=>r.kind!=="shabbat").map(r=>r.name))].forEach(n=>lista.add(new Option(n,n)));
+lista.onchange=()=>desenhar();
+function escolhida(){const n=lista.value;if(!n)return window.jogoMissao&&window.jogoMissao();let locais={};try{locais=JSON.parse(localStorage.getItem("valenteLifeTaskPlaces01"))||{}}catch(e){}return {m:{time:"ESCOLHIDA",name:n},local:locais[n]}}
 function bussola(e){if(typeof e.webkitCompassHeading==="number")rumo=e.webkitCompassHeading;
 else if(e.absolute&&e.alpha!==null){const k=Math.PI/180,A=e.alpha*k,B=e.beta*k,G=e.gamma*k,x=-Math.cos(A)*Math.sin(G)-Math.sin(A)*Math.sin(B)*Math.cos(G),y=-Math.sin(A)*Math.sin(G)+Math.cos(A)*Math.sin(B)*Math.cos(G);rumo=Math.hypot(x,y)>.3?(Math.atan2(x,y)/k+360)%360:(360-e.alpha)%360}else return;desenhar()}
 function direcao(a,b){const k=Math.PI/180,d=(b.lng-a.lng)*k,y=Math.sin(d)*Math.cos(b.lat*k),x=Math.cos(a.lat*k)*Math.sin(b.lat*k)-Math.sin(a.lat*k)*Math.cos(b.lat*k)*Math.cos(d);return (Math.atan2(y,x)/k+360)%360}
-function desenhar(){const alvo=window.jogoMissao&&window.jogoMissao(),seta=el("arSeta");seta.style.display="none";
+function desenhar(){const alvo=escolhida(),seta=el("arSeta");seta.style.display="none";
 if(!alvo){el("arTopo").textContent="Sem missão agora";el("arInfo").textContent="";return}
 el("arTopo").textContent="MISSÃO: "+alvo.m.time+" · "+alvo.m.name;
 if(!alvo.local){el("arInfo").textContent="Salve o local desta tarefa primeiro.";return}
