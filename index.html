@@ -424,5 +424,24 @@ const painelAntes=renderAll;renderAll=function(){painelAntes();el("money").textC
 const rotulo=el("money").parentNode.querySelector("small");if(rotulo)rotulo.textContent="DINHEIRO REAL";
 mostrar()});
 </script>
+<style>#arSaldo{display:none}#arItem{position:absolute;top:12px;left:calc(50% - 68px);width:84px;height:84px;border:2px solid #e4b95f;border-radius:12px;background:rgba(16,21,27,.75);color:#fff;text-align:center;font-size:11px;overflow:hidden}#arItem b{display:block;font-size:40px;line-height:56px}</style>
+<script>
+"use strict";
+window.addEventListener("load",()=>{
+const tela=document.getElementById("ar"),base=document.getElementById("arBase");if(!tela||!base)return;
+tela.insertAdjacentHTML("beforeend",'<div id="arItem"><b>✋</b><span>Mão livre</span></div>');
+const caixa=document.getElementById("arItem");
+const ITENS={book:["📖","Livro"],bottle:["🍾","Garrafa"],cup:["☕","Copo"],"cell phone":["📱","Celular"],banana:["🍌","Banana"],apple:["🍎","Maçã"],orange:["🍊","Laranja"],backpack:["🎒","Mochila"],remote:["📺","Controle"],laptop:["💻","Notebook"],halter:["🏋️","Halter"],chave:["🔑","Chaves"],capacete:["⛑️","Capacete"]};
+const sel=document.createElement("select");sel.add(new Option("Item: desligado",""));sel.add(new Option("Item: reconhecer pela câmera","auto"));
+Object.entries(ITENS).forEach(([k,v])=>sel.add(new Option("Item: "+v[1],k)));base.insertBefore(sel,base.firstChild);
+const mostrar=(e,n)=>{caixa.querySelector("b").textContent=e;caixa.querySelector("span").textContent=n};
+let modelo=null,carregando=false,ocupado=false;
+const script=u=>new Promise((ok,erro)=>{const x=document.createElement("script");x.src=u;x.onload=ok;x.onerror=()=>{x.remove();erro()};document.head.appendChild(x)});
+async function carregar(){if(modelo||carregando)return;carregando=true;mostrar("⏳","Carregando");
+try{await script("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js");await script("https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js");modelo=await cocoSsd.load();mostrar("✋","Mão livre")}catch(e){mostrar("⚠️","Sem conexão")}carregando=false}
+sel.onchange=()=>{const v=sel.value;if(v==="auto")carregar();else if(v)mostrar(ITENS[v][0],ITENS[v][1]);else mostrar("✋","Mão livre")};
+setInterval(async()=>{if(sel.value!=="auto"||!modelo||ocupado||tela.style.display!=="block")return;const video=tela.querySelector("video");if(!video.videoWidth)return;ocupado=true;
+try{const achados=(await modelo.detect(video)).filter(o=>ITENS[o.class]&&o.score>.55);if(sel.value==="auto"){if(achados.length){const i=ITENS[achados[0].class];mostrar(i[0],i[1])}else mostrar("✋","Mão livre")}}catch(e){}ocupado=false},1200)});
+</script>
 </body>
 </html>
