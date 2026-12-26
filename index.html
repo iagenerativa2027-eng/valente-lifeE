@@ -315,7 +315,7 @@ if(!alvo){el("arTopo").textContent="Sem missão agora";el("arInfo").textContent=
 el("arTopo").textContent="MISSÃO: "+alvo.m.time+" · "+alvo.m.name;
 if(!alvo.local){el("arInfo").textContent="Salve o local desta tarefa primeiro.";return}
 if(!gpsValid()){el("arInfo").textContent="Aguardando GPS preciso…";return}
-const d=haversine(currentPosition,alvo.local),dist=d<1000?Math.round(d)+" m":fmt(d/1000)+" km";window.arDados.d=d;
+const d=haversine(currentPosition,alvo.local),dist=d<1000?Math.round(d)+" m":fmt(d/1000)+" km";window.arDados.d=d;if(rumo!==null)window.arDados.giro=(direcao(currentPosition,alvo.local)-rumo+540)%360-180;
 if(d<=100){el("arInfo").textContent="Você chegou! ("+dist+")";return}
 if(rumo===null){el("arInfo").textContent=dist+" · bússola indisponível";return}
 const giro=(direcao(currentPosition,alvo.local)-rumo+540)%360-180;window.arDados.giro=giro;seta.style.display="block";seta.style.transform="rotate("+giro+"deg)";
@@ -452,6 +452,27 @@ tela.insertAdjacentHTML("beforeend",'<div id="arAbas"><button aria-label="Mostra
 const [menu,olho]=document.querySelectorAll("#arAbas button");
 menu.onclick=()=>tela.classList.toggle("recolhido");
 olho.onclick=()=>tela.classList.toggle("limpo")});
+</script>
+<style>#arPino{position:absolute;top:34%;transform:translateX(-50%);display:none;text-align:center;color:#fff;font-weight:bold;text-shadow:0 2px 4px #000;pointer-events:none;transition:left .4s}#arPino b{display:block;line-height:1}#ar.limpo #arPino{visibility:hidden}</style>
+<script>
+"use strict";
+window.addEventListener("load",()=>{
+const tela=document.getElementById("ar"),base=document.getElementById("arBase");if(!tela||!base)return;
+tela.insertAdjacentHTML("beforeend",'<div id="arPino"><b>📍</b><span></span></div>');
+const pino=document.getElementById("arPino");
+setInterval(()=>{const x=window.arDados||{},ver=tela.style.display==="block"&&x.giro!==undefined&&x.d!==undefined&&Math.abs(x.giro)<35;
+pino.style.display=ver?"block":"none";if(!ver)return;
+pino.style.left=50+x.giro/35*42+"%";pino.querySelector("b").style.fontSize=Math.max(34,Math.min(96,96-x.d/8))+"px";pino.querySelector("span").textContent=x.d<1000?Math.round(x.d)+" m":fmt(x.d/1000)+" km";
+document.getElementById("arSeta").style.display="none"},300);
+const foto=document.createElement("button");foto.className="primary";foto.textContent="📸 FOTO";base.insertBefore(foto,document.getElementById("arSair"));
+foto.onclick=()=>{const v=tela.querySelector("video");if(!v.videoWidth)return;
+const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;const g=c.getContext("2d");g.drawImage(v,0,0);
+const u=c.width/100,texto=(t,y,tam,cor)=>{g.font="bold "+tam*u+"px Arial";g.fillStyle=cor;g.fillText(t,4*u,y,92*u)};
+g.fillStyle="rgba(16,21,27,.7)";g.fillRect(0,c.height-28*u,c.width,28*u);
+texto("VALENTE LIFE",c.height-19*u,7,"#e4b95f");texto(document.getElementById("arTopo").textContent,c.height-11*u,4.5,"#fff");
+texto(new Date().toLocaleString("pt-BR")+" · Nv "+game.level+" · "+"★".repeat(game.wanted),c.height-4*u,3.8,"#aab6c2");
+c.toBlob(blob=>{if(!blob)return;const l=document.createElement("a");l.href=URL.createObjectURL(blob);l.download="valente-"+Date.now()+".jpg";document.body.appendChild(l);l.click();l.remove();
+document.getElementById("arInfo").textContent="Foto salva em Downloads."},"image/jpeg",.9)}});
 </script>
 </body>
 </html>
