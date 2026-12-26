@@ -364,5 +364,21 @@ if(temRumo){const raio=Math.min(40,10+x.d/15),g=x.giro*Math.PI/180;ponto.setAttr
 const chegou=x.d!==undefined&&x.d<=100&&!!x.alvo,teste=chegou&&x.alvo.m.time==="ESCOLHIDA";
 ok.style.display=chegou&&(teste||!protectedPeriod())?"inline-block":"none";ok.textContent=teste?"TESTAR CENA":"CUMPRIR MISSÃO"},500)});
 </script>
+<script>
+"use strict";
+window.addEventListener("load",()=>{
+const primeiro=document.querySelector("main .panel");if(!primeiro)return;
+const painel=document.createElement("section");painel.className="panel";painel.id="reputacao";painel.innerHTML='<h2>REPUTAÇÃO DO SAN</h2><div class="grid"></div>';primeiro.after(painel);
+const AREAS=[["💪 Força",["training","work"]],["🏠 Família",["care"]],["📖 Estudo",["study"]],["🗺️ Cidade",null]];
+const TITULOS=["Iniciante","Dedicado","Respeitado","Referência","Lenda"];
+let anterior=null;
+function contar(tipos){if(!tipos)return discoveries.length;let n=0;Object.values(routineState).forEach(dia=>Object.entries(dia).forEach(([k,v])=>{if(v!==true&&!(v&&v.done))return;const r=routine.find(r=>r.time+"_"+r.name===k);if(r&&tipos.includes(r.kind))n++}));return n}
+function mostrar(){const grade=painel.querySelector(".grid"),niveis=[];grade.textContent="";
+AREAS.forEach(([nome,tipos])=>{const n=contar(tipos),nivel=Math.floor(n/5)+1;niveis.push(nivel);
+const c=document.createElement("div");c.className="stat";c.innerHTML='<small></small><strong></strong><div class="bar"><span></span></div><small></small>';
+const t=c.querySelectorAll("small");t[0].textContent=nome;c.querySelector("strong").textContent="Nv "+nivel+" · "+TITULOS[Math.min(nivel,TITULOS.length)-1];c.querySelector("span").style.width=(n%5)*20+"%";t[1].textContent="faltam "+(5-n%5)+" para o próximo";grade.appendChild(c)});
+if(anterior)niveis.forEach((v,i)=>{if(v>anterior[i])setStatus("Reputação subiu: "+AREAS[i][0]+" nível "+v+"!")});anterior=niveis}
+mostrar();setInterval(mostrar,2000)});
+</script>
 </body>
 </html>
