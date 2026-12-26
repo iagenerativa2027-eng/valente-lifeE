@@ -328,5 +328,20 @@ video.srcObject=fluxo;tela.style.display="block";addEventListener("deviceorienta
 el("arSair").onclick=fechar;
 const b=document.createElement("button");b.className="primary";b.textContent="MODO CÂMERA (AR)";b.onclick=abrir;linha.appendChild(b)});
 </script>
+<script>
+"use strict";
+window.addEventListener("load",()=>{
+const reset=document.querySelector('[onclick="resetGame()"]');if(!reset)return;
+const caixa=document.createElement("div");caixa.className="row";
+const botao=(texto,acao)=>{const b=document.createElement("button");b.className="primary";b.textContent=texto;b.onclick=acao;caixa.appendChild(b)};
+const entrada=document.createElement("input");entrada.type="file";entrada.accept=".json,application/json";entrada.style.display="none";
+botao("EXPORTAR BACKUP",function exportarBackup(){saveAll();const dados={};Object.keys(localStorage).filter(k=>k.startsWith("valenteLife")).forEach(k=>dados[k]=localStorage.getItem(k));
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(dados)],{type:"application/json"}));a.download="valente-backup-"+todayKey()+".json";document.body.appendChild(a);a.click();a.remove();setStatus("Backup gerado. Confira a pasta Downloads.")});
+botao("IMPORTAR BACKUP",()=>entrada.click());
+entrada.onchange=async()=>{const f=entrada.files[0];if(!f)return;try{const dados=JSON.parse(await f.text()),itens=Object.entries(dados).filter(([k,v])=>k.startsWith("valenteLife")&&typeof v==="string");
+if(!itens.length)throw Error("vazio");itens.forEach(([k,v])=>JSON.parse(v));
+if(confirm("Substituir o progresso deste aparelho pelo do backup?")){itens.forEach(([k,v])=>localStorage.setItem(k,v));location.reload()}}catch(e){alert("Este arquivo não é um backup válido do jogo.")}entrada.value=""};
+caixa.appendChild(entrada);reset.parentNode.insertBefore(caixa,reset)});
+</script>
 </body>
 </html>
