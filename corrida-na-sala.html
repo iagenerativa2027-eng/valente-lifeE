@@ -14,7 +14,7 @@ button{font:700 18px system-ui;padding:12px 20px;border:0;border-radius:10px;bac
 <script type="module">
 const $=id=>document.getElementById(id), c=$('c'), g=c.getContext('2d'), v=document.createElement('video');
 const nomes=['FUNDO à esquerda','FUNDO à direita','PERTO da TV, à direita','PERTO da TV, à esquerda'];
-let pose, cantos=[], H, Hi, pe=null, moedas=[], jogando=false, pontos=0, fim=0, prox=0, antes=0;
+let pose, cantos=[], H, Hi, pe=null, moedas=[], jogando=false, pontos=0, fim=0, prox=0, antes=0, vidas=3, base=0, baixo=false, bateu=0;
 const say=t=>$('msg').textContent=t;
 
 // converte o quadrado (u: 0 a 1 na largura, w: 0 perto da TV, 1 no fundo) para a tela
@@ -53,7 +53,7 @@ c.onpointerdown=e=>{
   say('Fique em cima da área, com os pés aparecendo, e toque em Jogar.');
 };
 $('jogar').onclick=()=>{
-  pontos=0;moedas=[];jogando=true;fim=performance.now()+65000;prox=performance.now()+5000;
+  pontos=0;vidas=3;base=0;moedas=[];jogando=true;fim=performance.now()+65000;prox=performance.now()+5000;
   $('jogar').hidden=$('marcar').hidden=true;document.documentElement.requestFullscreen?.().catch(()=>{});
 };
 function texto(t,x,y,s){g.font='800 '+s+'px system-ui';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#10233f';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)}
@@ -79,6 +79,10 @@ function loop(t){
   if(l&&(l[27].visibility>.4||l[28].visibility>.4)){
     const x=(1-(l[27].x+l[28].x)/2)*W,y=Math.max(l[27].y,l[28].y)*A,q=aplica(Hi,x,y);
     pe={u:q.x,w:1-q.y};
+    // agachado: as pernas "encurtam" em relação ao tronco
+    const om=(l[11].y+l[12].y)/2,qd=(l[23].y+l[24].y)/2,pz=(l[27].y+l[28].y)/2,razao=(pz-qd)/Math.max(.01,qd-om);
+    if(jogando&&fim-t>60000)base=Math.max(base,razao);
+    baixo=base>0&&razao<base*.65;
   }
   const faixa=pe&&pe.u>=0&&pe.u<=1?Math.min(2,Math.floor(pe.u*3)):-1;
   if(faixa>=0){const p=[tela(faixa/3,0),tela((faixa+1)/3,0),tela((faixa+1)/3,1),tela(faixa/3,1)];
@@ -86,23 +90,57 @@ function loop(t){
   meioFio();
   if(!jogando)return;
   const resta=(fim-t)/1000;
-  if(resta<=0){
+  if(resta<=0||vidas<=0){
     jogando=false;$('jogar').hidden=$('marcar').hidden=false;
     let rec=0;try{rec=+localStorage.rec||0;localStorage.rec=Math.max(rec,pontos)}catch{}
-    return say('Fim! Você pegou '+pontos+' moedas. Recorde: '+Math.max(rec,pontos)+'.');
+    return say((vidas<=0?'Fim de jogo!':'Você venceu!')+' Moedas: '+pontos+'. Recorde: '+Math.max(rec,pontos)+'.');
   }
-  if(resta>60)return texto(Math.ceil(resta-60),W/2,A/2,120);
+  if(resta>60){texto('Fique em pé, de corpo inteiro',W/2,A/2+90,32);return texto(Math.ceil(resta-60),W/2,A/2,120)}
   say('');
-  if(t>prox&&resta>4){moedas.push({f:Math.random()*3|0,w:0});prox=t+1300}
+  if(t>prox&&resta>4){const x=Math.random();moedas.push({tipo:x<.55?'moeda':x<.8?'cone':'barreira',f:Math.random()*3|0,w:0});prox=t+1700}
   for(const m of moedas){
-    m.w+=dt*.3;
-    const u=(m.f+.5)/3,p=tela(u,m.w),a=tela(m.f/3,m.w),b=tela((m.f+1)/3,m.w),r=Math.hypot(b.x-a.x,b.y-a.y)*.18;
-    if(faixa===m.f&&Math.abs(m.w-pe.w)<.08){pontos++;m.fora=true;navigator.vibrate?.(40)}
-    g.fillStyle='#ffcc33';g.strokeStyle='#a86b00';g.lineWidth=r*.2;
-    g.beginPath();g.ellipse(p.x,p.y-r,r*Math.max(.2,Math.abs(Math.cos(t/250))),r,0,0,7);g.fill();g.stroke();
+    m.w+=dt*.28;
+    if(!pe)continue;
+    if(m.tipo==='moeda'){
+      if(faixa===m.f&&Math.abs(m.w-pe.w)<.08){pontos++;m.fora=true;navigator.vibrate?.(40)}
+    }else if(!m.visto&&m.w>=pe.w&&pe.w>=0&&pe.w<=1){
+      m.visto=true;
+      if(m.tipo==='cone'?faixa===m.f:faixa>=0&&!baixo){vidas--;bateu=t+400;navigator.vibrate?.(250)}
+    }
   }
   moedas=moedas.filter(m=>!m.fora&&m.w<1);
-  texto('Moedas '+pontos+'    '+Math.ceil(resta)+' s',W/2,50,38);
+  [...moedas].sort((a,b)=>b.w-a.w).forEach(m=>desenha(m,t));
+  if(t<bateu){g.fillStyle='#e1060055';g.fillRect(0,0,W,A)}
+  painel(resta);
   if(!pe)texto('Mostre os pés para a câmera',W/2,A/2,36);
+}
+function forma(pts,cor){g.fillStyle=cor;g.beginPath();pts.forEach(([x,y])=>g.lineTo(x,y));g.closePath();g.fill()}
+function larg(f,w){const a=tela(f/3,w),b=tela((f+1)/3,w);return Math.hypot(b.x-a.x,b.y-a.y)}
+function desenha(m,t){
+  if(m.tipo==='barreira'){
+    const a=tela(0,m.w),b=tela(1,m.w),h=larg(1,m.w)*2.2,e=h*.14;
+    g.strokeStyle='#333';g.lineWidth=e*.4;
+    for(const p of [a,b]){g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x,p.y-h);g.stroke()}
+    const P=(k,dy)=>[a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k-h+dy];
+    for(let i=0;i<9;i++)forma([P(i/9,-e),P((i+1)/9,-e),P((i+1)/9,e),P(i/9,e)],i%2?'#fff':'#e10600');
+    return texto('AGACHE',(a.x+b.x)/2,(a.y+b.y)/2-h-e-8,Math.max(18,e));
+  }
+  const p=tela((m.f+.5)/3,m.w),l=larg(m.f,m.w);
+  if(m.tipo==='cone'){
+    const r=l*.3,h=l*.8,x=p.x,y=p.y;
+    forma([[x-r*1.3,y],[x+r*1.3,y],[x+r,y-h*.12],[x-r,y-h*.12]],'#222');
+    forma([[x-r,y-h*.1],[x+r,y-h*.1],[x+r*.15,y-h],[x-r*.15,y-h]],'#ff6a00');
+    return forma([[x-r*.66,y-h*.42],[x+r*.66,y-h*.42],[x+r*.45,y-h*.64],[x-r*.45,y-h*.64]],'#fff');
+  }
+  const r=l*.18;g.fillStyle='#ffcc33';g.strokeStyle='#a86b00';g.lineWidth=r*.2;
+  g.beginPath();g.ellipse(p.x,p.y-r,r*Math.max(.2,Math.abs(Math.cos(t/250))),r,0,0,7);g.fill();g.stroke();
+}
+function painel(resta){
+  const W=c.width;
+  g.fillStyle='#10233fdd';g.fillRect(W*.1,10,W*.8,86);
+  g.fillStyle='#e10600';g.fillRect(W*.1,96,W*.8,6);
+  texto('Moedas '+pontos,W*.28,66,38);
+  texto('♥'.repeat(vidas)+'♡'.repeat(3-vidas),W*.53,68,46);
+  texto(Math.ceil(resta)+' s',W*.78,66,38);
 }
 </script></body></html>
