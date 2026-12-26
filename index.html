@@ -474,5 +474,30 @@ texto(new Date().toLocaleString("pt-BR")+" · Nv "+game.level+" · "+"★".repea
 c.toBlob(blob=>{if(!blob)return;const l=document.createElement("a");l.href=URL.createObjectURL(blob);l.download="valente-"+Date.now()+".jpg";document.body.appendChild(l);l.click();l.remove();
 document.getElementById("arInfo").textContent="Foto salva em Downloads."},"image/jpeg",.9)}});
 </script>
+<script>
+"use strict";
+window.addEventListener("load",()=>{
+const waze=(lat,lng)=>{const a=document.createElement("a");a.href="https://waze.com/ul?ll="+lat+","+lng+"&navigate=yes";a.target="_blank";a.rel="noopener";a.textContent="IR COM O WAZE";a.style.cssText="display:block;color:#65b9ff;margin-top:6px";return a};
+const incluir=()=>document.querySelectorAll('a[href*="google.com/maps/dir"]:not([data-waze])').forEach(a=>{a.dataset.waze=1;const [lat,lng]=a.href.split("destination=")[1].split(",");a.after(waze(lat,lng))});
+new MutationObserver(incluir).observe(document.body,{childList:true,subtree:true});incluir();
+if(!window.L||!map)return;
+const sel=document.getElementById("taskSel"),linha=sel&&sel.parentNode;if(!linha)return;
+let tocando=false,marcas=[],assinatura="";
+function cartao(lat,lng){const box=document.createElement("div"),nome=document.createElement("input");nome.placeholder="Nome do local";box.append(nome);
+const botao=(t,f)=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;box.append(b)};
+botao("SALVAR LUGAR",()=>{const n=nome.value.trim();if(!n){nome.focus();return}personalPlaces.push({name:n,lat,lng});saveAll();renderAll();map.closePopup();setStatus("Local salvo: "+n)});
+const tarefa=sel.value;botao("USAR PARA: "+tarefa,()=>{gravarLocal(tarefa,{lat,lng});map.closePopup();setStatus("Local da tarefa salvo: "+tarefa)});
+box.append(waze(lat,lng));L.popup().setLatLng([lat,lng]).setContent(box).openOn(map)}
+map.on("click",e=>{if(tocando)cartao(e.latlng.lat,e.latlng.lng)});
+const marcar=document.createElement("button");marcar.textContent="CADASTRAR NO MAPA";
+marcar.onclick=()=>{tocando=!tocando;marcar.textContent=tocando?"TERMINAR CADASTRO":"CADASTRAR NO MAPA";if(tocando)setStatus("Toque no ponto do mapa onde fica o lugar.")};
+const coord=document.createElement("input");coord.placeholder="Coordenadas: -11.41, -39.46";
+const ir=document.createElement("button");ir.textContent="LOCALIZAR";
+ir.onclick=()=>{const m=coord.value.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/),lat=m&&Number(m[1]),lng=m&&Number(m[2]);if(!m||Math.abs(lat)>90||Math.abs(lng)>180){setStatus("Cole as coordenadas no formato -11.41234, -39.46123.");return}map.setView([lat,lng],18);cartao(lat,lng)};
+linha.append(marcar,coord,ir);
+function desenhar(){const nova=JSON.stringify(personalPlaces);if(nova===assinatura)return;assinatura=nova;marcas.forEach(m=>map.removeLayer(m));
+marcas=personalPlaces.filter(p=>p.lat!=null&&p.lng!=null).map(p=>{const box=document.createElement("div"),b=document.createElement("b");b.textContent=p.name;box.append(b,waze(p.lat,p.lng));return L.marker([p.lat,p.lng],{icon:iconeJogo("⭐","#55d69a")}).addTo(map).bindPopup(box)})}
+desenhar();setInterval(desenhar,2000)});
+</script>
 </body>
 </html>
