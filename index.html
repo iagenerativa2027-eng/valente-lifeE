@@ -309,15 +309,15 @@ function escolhida(){const n=lista.value;if(!n)return window.jogoMissao&&window.
 function bussola(e){if(typeof e.webkitCompassHeading==="number")rumo=e.webkitCompassHeading;
 else if(e.absolute&&e.alpha!==null){const k=Math.PI/180,A=e.alpha*k,B=e.beta*k,G=e.gamma*k,x=-Math.cos(A)*Math.sin(G)-Math.sin(A)*Math.sin(B)*Math.cos(G),y=-Math.sin(A)*Math.sin(G)+Math.cos(A)*Math.sin(B)*Math.cos(G);rumo=Math.hypot(x,y)>.3?(Math.atan2(x,y)/k+360)%360:(360-e.alpha)%360}else return;desenhar()}
 function direcao(a,b){const k=Math.PI/180,d=(b.lng-a.lng)*k,y=Math.sin(d)*Math.cos(b.lat*k),x=Math.cos(a.lat*k)*Math.sin(b.lat*k)-Math.sin(a.lat*k)*Math.cos(b.lat*k)*Math.cos(d);return (Math.atan2(y,x)/k+360)%360}
-function desenhar(){const alvo=escolhida(),seta=el("arSeta");seta.style.display="none";
+function desenhar(){const alvo=escolhida(),seta=el("arSeta");window.arDados={alvo};seta.style.display="none";
 if(!alvo){el("arTopo").textContent="Sem missão agora";el("arInfo").textContent="";return}
 el("arTopo").textContent="MISSÃO: "+alvo.m.time+" · "+alvo.m.name;
 if(!alvo.local){el("arInfo").textContent="Salve o local desta tarefa primeiro.";return}
 if(!gpsValid()){el("arInfo").textContent="Aguardando GPS preciso…";return}
-const d=haversine(currentPosition,alvo.local),dist=d<1000?Math.round(d)+" m":fmt(d/1000)+" km";
+const d=haversine(currentPosition,alvo.local),dist=d<1000?Math.round(d)+" m":fmt(d/1000)+" km";window.arDados.d=d;
 if(d<=100){el("arInfo").textContent="Você chegou! ("+dist+")";return}
 if(rumo===null){el("arInfo").textContent=dist+" · bússola indisponível";return}
-const giro=(direcao(currentPosition,alvo.local)-rumo+540)%360-180;seta.style.display="block";seta.style.transform="rotate("+giro+"deg)";
+const giro=(direcao(currentPosition,alvo.local)-rumo+540)%360-180;window.arDados.giro=giro;seta.style.display="block";seta.style.transform="rotate("+giro+"deg)";
 el("arInfo").textContent=dist+" · "+(Math.abs(giro)<20?"em frente":giro>0?"vire à direita":"vire à esquerda")+" (linha reta)"}
 function fechar(){tela.style.display="none";clearInterval(relogio);if(fluxo)fluxo.getTracks().forEach(t=>t.stop());fluxo=null;rumo=null;removeEventListener("deviceorientationabsolute",bussola);removeEventListener("deviceorientation",bussola)}
 async function abrir(){if(vehicle.riding){setStatus("Encerre o passeio antes de usar a câmera.");return}
@@ -342,6 +342,27 @@ entrada.onchange=async()=>{const f=entrada.files[0];if(!f)return;try{const dados
 if(!itens.length)throw Error("vazio");itens.forEach(([k,v])=>JSON.parse(v));
 if(confirm("Substituir o progresso deste aparelho pelo do backup?")){itens.forEach(([k,v])=>localStorage.setItem(k,v));location.reload()}}catch(e){alert("Este arquivo não é um backup válido do jogo.")}entrada.value=""};
 caixa.appendChild(entrada);reset.parentNode.insertBefore(caixa,reset)});
+</script>
+<style>#arTopo{top:128px!important}#arRadar{position:absolute;left:12px;top:12px;width:104px;height:104px}#arHud{position:absolute;right:12px;top:12px;width:160px;text-align:right;color:#fff;font-weight:bold;text-shadow:0 2px 3px #000}#arDin{font-size:26px;color:#55d69a}#arEst{font-size:20px;color:#e4b95f}#arHud .bar{height:9px}#arFim{position:absolute;left:0;right:0;top:36%;padding:22px 8px;text-align:center;background:rgba(0,0,0,.8);color:#fff;display:none}#arFim b{display:block;font-size:30px;color:#e4b95f;letter-spacing:2px}#arOk{display:none}</style>
+<script>
+"use strict";
+window.addEventListener("load",()=>{
+const tela=document.getElementById("ar"),base=document.getElementById("arBase");if(!tela||!base)return;
+tela.insertAdjacentHTML("beforeend",'<svg id="arRadar" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="rgba(16,21,27,.75)" stroke="#e4b95f" stroke-width="3"/><path d="M50 40 57 58 50 54 43 58Z" fill="#65b9ff"/><circle id="arPonto" r="6" fill="#e4b95f"/></svg><div id="arHud"><div id="arDin"></div><div id="arEst"></div>VIDA<div class="bar"><span id="arVida"></span></div>ENERGIA<div class="bar"><span id="arEner"></span></div></div><div id="arFim"><b></b><span></span></div>');
+const el=id=>document.getElementById(id),ok=document.createElement("button");ok.id="arOk";ok.className="good";base.insertBefore(ok,el("arSair"));
+let espera=null;
+function cena(titulo,texto){const f=el("arFim");f.querySelector("b").textContent=titulo;f.querySelector("span").textContent=texto;f.style.display="block";if(navigator.vibrate)navigator.vibrate([150,80,300]);clearTimeout(espera);espera=setTimeout(()=>f.style.display="none",4000)}
+ok.onclick=()=>{const a=window.arDados&&window.arDados.alvo;if(!a)return;
+if(a.m.time==="ESCOLHIDA"){cena("MISSÃO CUMPRIDA","Apenas teste: sem pontos");return}
+renderRoutine();const din=game.money,xp=game.level*XP_PER_LEVEL+game.xp,k=a.m.time+"_"+a.m.name,dia=todayKey();completeRoutine(a.m,k,dia);
+if((routineState[dia]||{})[k])cena("MISSÃO CUMPRIDA",a.m.name+" · +$"+(game.money-din)+" · +"+(game.level*XP_PER_LEVEL+game.xp-xp)+" XP");else cena("AINDA NÃO",el("status").textContent)};
+setInterval(()=>{if(tela.style.display!=="block"){el("arFim").style.display="none";return}
+el("arDin").textContent=money(game.money);el("arEst").textContent="★".repeat(game.wanted)+"☆".repeat(Math.max(0,5-game.wanted));
+el("arVida").style.width=clamp(game.life,0,100)+"%";el("arEner").style.width=clamp(game.energy,0,100)+"%";
+const x=window.arDados||{},ponto=el("arPonto"),temRumo=x.giro!==undefined;ponto.style.display=temRumo?"":"none";
+if(temRumo){const raio=Math.min(40,10+x.d/15),g=x.giro*Math.PI/180;ponto.setAttribute("cx",50+raio*Math.sin(g));ponto.setAttribute("cy",50-raio*Math.cos(g))}
+const chegou=x.d!==undefined&&x.d<=100&&!!x.alvo,teste=chegou&&x.alvo.m.time==="ESCOLHIDA";
+ok.style.display=chegou&&(teste||!protectedPeriod())?"inline-block":"none";ok.textContent=teste?"TESTAR CENA":"CUMPRIR MISSÃO"},500)});
 </script>
 </body>
 </html>
