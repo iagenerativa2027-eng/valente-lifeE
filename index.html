@@ -443,5 +443,15 @@ sel.onchange=()=>{const v=sel.value;if(v==="auto")carregar();else if(v)mostrar(I
 setInterval(async()=>{if(sel.value!=="auto"||!modelo||ocupado||tela.style.display!=="block")return;const video=tela.querySelector("video");if(!video.videoWidth)return;ocupado=true;
 try{const achados=(await modelo.detect(video)).filter(o=>ITENS[o.class]&&o.score>.55);if(sel.value==="auto"){if(achados.length){const i=ITENS[achados[0].class];mostrar(i[0],i[1])}else mostrar("✋","Mão livre")}}catch(e){}ocupado=false},1200)});
 </script>
+<style>#arBase,#arTopo{transition:transform .25s}#ar.recolhido #arBase,#ar.recolhido #arTopo{transform:translateX(115%)}#ar.limpo #arHud,#ar.limpo #arRadar,#ar.limpo #arItem,#ar.limpo #arSeta{visibility:hidden}#arAbas{position:absolute;right:0;top:46%;display:flex;flex-direction:column;gap:8px;opacity:.6}#arAbas button{margin:0;border-radius:10px 0 0 10px;padding:12px 10px}</style>
+<script>
+"use strict";
+window.addEventListener("load",()=>{
+const tela=document.getElementById("ar");if(!tela)return;
+tela.insertAdjacentHTML("beforeend",'<div id="arAbas"><button aria-label="Mostrar ou recolher menu">☰</button><button aria-label="Mostrar ou esconder informações">👁</button></div>');
+const [menu,olho]=document.querySelectorAll("#arAbas button");
+menu.onclick=()=>tela.classList.toggle("recolhido");
+olho.onclick=()=>tela.classList.toggle("limpo")});
+</script>
 </body>
 </html>
