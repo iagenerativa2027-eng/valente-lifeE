@@ -343,7 +343,7 @@ if(!itens.length)throw Error("vazio");itens.forEach(([k,v])=>JSON.parse(v));
 if(confirm("Substituir o progresso deste aparelho pelo do backup?")){itens.forEach(([k,v])=>localStorage.setItem(k,v));location.reload()}}catch(e){alert("Este arquivo não é um backup válido do jogo.")}entrada.value=""};
 caixa.appendChild(entrada);reset.parentNode.insertBefore(caixa,reset)});
 </script>
-<style>#arTopo{top:128px!important}#arRadar{position:absolute;left:12px;top:12px;width:104px;height:104px}#arHud{position:absolute;right:12px;top:12px;width:160px;text-align:right;color:#fff;font-weight:bold;text-shadow:0 2px 3px #000}#arDin{font-size:26px;color:#55d69a}#arEst{font-size:20px;color:#e4b95f}#arHud .bar{height:9px}#arFim{position:absolute;left:0;right:0;top:36%;padding:22px 8px;text-align:center;background:rgba(0,0,0,.8);color:#fff;display:none}#arFim b{display:block;font-size:30px;color:#e4b95f;letter-spacing:2px}#arOk{display:none}</style>
+<style>#arTopo{top:190px!important}#arRadar{position:absolute;left:12px;top:12px;width:104px;height:104px}#arHud{position:absolute;right:12px;top:12px;width:160px;text-align:right;color:#fff;font-weight:bold;text-shadow:0 2px 3px #000}#arDin{font-size:26px;color:#55d69a}#arEst{font-size:20px;color:#e4b95f}#arHud .bar{height:9px}#arFim{position:absolute;left:0;right:0;top:36%;padding:22px 8px;text-align:center;background:rgba(0,0,0,.8);color:#fff;display:none}#arFim b{display:block;font-size:30px;color:#e4b95f;letter-spacing:2px}#arOk{display:none}</style>
 <script>
 "use strict";
 window.addEventListener("load",()=>{
