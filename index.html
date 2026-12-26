@@ -499,5 +499,19 @@ function desenhar(){const nova=JSON.stringify(personalPlaces);if(nova===assinatu
 marcas=personalPlaces.filter(p=>p.lat!=null&&p.lng!=null).map(p=>{const box=document.createElement("div"),b=document.createElement("b");b.textContent=p.name;box.append(b,waze(p.lat,p.lng));return L.marker([p.lat,p.lng],{icon:iconeJogo("⭐","#55d69a")}).addTo(map).bindPopup(box)})}
 desenhar();setInterval(desenhar,2000)});
 </script>
+<style>body{padding-bottom:76px}#navAbas{position:fixed;left:0;right:0;bottom:0;z-index:550;display:flex;background:#19232d;border-top:1px solid #34414d}#navAbas button{flex:1;margin:0;border-radius:0;background:none;font-size:12px;padding:10px 2px}#navAbas button.ativa{color:#e4b95f;border-top:3px solid #e4b95f}#aviso{position:fixed;left:12px;right:12px;bottom:84px;z-index:560;background:#202d39;border:1px solid #e4b95f;border-radius:10px;padding:10px;font-size:13px;display:none}</style>
+<script>
+"use strict";
+window.addEventListener("load",()=>{
+const ABAS=[["🏠<br>Início",["PAINEL","REPUTAÇÃO","ROTINA"]],["🗺️<br>Mapa",["GPS","EXPLORAR","LOCAIS PESSOAIS"]],["🛒<br>Compras",["COMPRAS"]],["⚙️<br>Mais",[]]];
+const secoes=[...document.querySelectorAll("main section.panel")].map(sec=>{const t=(sec.querySelector("h2")||{}).textContent||"";const i=ABAS.findIndex(a=>a[1].some(n=>t.toUpperCase().includes(n)));return {sec,aba:i<0?3:i}});
+document.querySelectorAll("button").forEach(b=>{if(["ATUALIZAR PAINEL","CENTRALIZAR","MARCAR LOCAL"].includes(b.textContent.trim()))b.style.display="none"});
+const nav=document.createElement("nav");nav.id="navAbas";document.body.appendChild(nav);
+const botoes=ABAS.map((a,i)=>{const b=document.createElement("button");b.innerHTML=a[0];b.onclick=()=>abrir(i);nav.appendChild(b);return b});
+function abrir(n){secoes.forEach(x=>x.sec.style.display=x.aba===n?"":"none");botoes.forEach((b,i)=>b.classList.toggle("ativa",i===n));scrollTo(0,0);if(n===1&&typeof map!=="undefined"&&map)setTimeout(()=>map.invalidateSize(),100)}
+abrir(0);
+const status=document.getElementById("status"),aviso=document.createElement("div");aviso.id="aviso";document.body.appendChild(aviso);let tempo=null;
+if(status)new MutationObserver(()=>{if(!status.textContent)return;aviso.textContent=status.textContent;aviso.style.display="block";clearTimeout(tempo);tempo=setTimeout(()=>aviso.style.display="none",4000)}).observe(status,{childList:true,characterData:true,subtree:true})});
+</script>
 </body>
 </html>
