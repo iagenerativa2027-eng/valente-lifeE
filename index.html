@@ -147,6 +147,7 @@ const XP_PER_LEVEL=200, VISIT_RADIUS=100, GPS_MAX_AGE=15000, GPS_MAX_ACCURACY=35
 const defaultGame={money:500,xp:0,level:1,distance:0,missions:[],life:100,wanted:0,energy:100};
 const defaultVehicle={fuel:5,km:0,riding:false};
 let game=load(KEYS.game,defaultGame), personalPlaces=load(KEYS.places,[]), vehicle=load(KEYS.vehicle,defaultVehicle), routineState=load(KEYS.routine,{}), discoveries=load(KEYS.discoveries,[]);
+if(!Array.isArray(discoveries))discoveries=Object.values(discoveries||{}).filter(x=>x&&x.name);if(!Array.isArray(personalPlaces))personalPlaces=Object.values(personalPlaces||{}).filter(x=>x&&x.name);
 game={...defaultGame,...game}; if(!Number.isFinite(game.energy))game.energy=100; game.energy=clamp(game.energy,0,100);
 vehicle={...defaultVehicle,...vehicle};
 let map, gpsWatch=null, currentPosition=null, gpsMarker=null, accuracyCircle=null, placeMarkers=[], lastRidePosition=null, activeVisit=null, gpsFreshTimer=null;
@@ -343,7 +344,7 @@ if(!itens.length)throw Error("vazio");itens.forEach(([k,v])=>JSON.parse(v));
 if(confirm("Substituir o progresso deste aparelho pelo do backup?")){itens.forEach(([k,v])=>localStorage.setItem(k,v));location.reload()}}catch(e){alert("Este arquivo não é um backup válido do jogo.")}entrada.value=""};
 caixa.appendChild(entrada);reset.parentNode.insertBefore(caixa,reset)});
 </script>
-<style>#arTopo{top:190px!important}#arRadar{position:absolute;left:12px;top:12px;width:104px;height:104px}#arHud{position:absolute;right:12px;top:12px;width:160px;text-align:right;color:#fff;font-weight:bold;text-shadow:0 2px 3px #000}#arDin{font-size:26px;color:#55d69a}#arEst{font-size:20px;color:#e4b95f}#arHud .bar{height:9px}#arFim{position:absolute;left:0;right:0;top:36%;padding:22px 8px;text-align:center;background:rgba(0,0,0,.8);color:#fff;display:none}#arFim b{display:block;font-size:30px;color:#e4b95f;letter-spacing:2px}#arOk{display:none}</style>
+<style>#arTopo{top:226px!important}#arRadar{position:absolute;left:12px;top:12px;width:104px;height:104px}#arHud{position:absolute;right:12px;top:12px;width:160px;text-align:right;color:#fff;font-weight:bold;text-shadow:0 2px 3px #000}#arDin{font-size:26px;color:#55d69a}#arEst{font-size:20px;color:#e4b95f}#arHud .bar{height:9px}#arFim{position:absolute;left:0;right:0;top:36%;padding:22px 8px;text-align:center;background:rgba(0,0,0,.8);color:#fff;display:none}#arFim b{display:block;font-size:30px;color:#e4b95f;letter-spacing:2px}#arOk{display:none}</style>
 <script>
 "use strict";
 window.addEventListener("load",()=>{
@@ -379,6 +380,46 @@ const c=document.createElement("div");c.className="stat";c.innerHTML='<small></s
 const t=c.querySelectorAll("small");t[0].textContent=nome;c.querySelector("strong").textContent="Nv "+nivel+" · "+TITULOS[Math.min(nivel,TITULOS.length)-1];c.querySelector("span").style.width=(n%5)*20+"%";t[1].textContent="faltam "+(5-n%5)+" para o próximo";grade.appendChild(c)});
 if(anterior)niveis.forEach((v,i)=>{if(v>anterior[i])setStatus("Reputação subiu: "+AREAS[i][0]+" nível "+v+"!")});anterior=niveis}
 mostrar();setInterval(mostrar,2000)});
+</script>
+<style>#arSaldo{font-size:18px;color:#65b9ff}#arCard{position:absolute;left:16px;right:16px;top:34%;background:#19232d;border:2px solid #e4b95f;border-radius:13px;padding:14px;display:none;text-align:center;color:#fff}#arCard input{width:100%;margin:5px 0}</style>
+<script>
+"use strict";
+window.addEventListener("load",()=>{
+const KEY="valenteLifeCompras01";let d={saldo:null,produtos:{},oculto:false,ultima:null};
+try{d={...d,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+const salvar=()=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){setStatus("Não foi possível salvar as compras.")}};
+const el=id=>document.getElementById(id),reais=n=>Number(n).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const numero=t=>{t=String(t).trim().replace(/[R$\s]/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");const n=Number(t);return t&&Number.isFinite(n)&&n>=0?Math.round(n*100)/100:null};
+const texto=()=>d.saldo===null?"Saldo real: não informado":"Saldo real: "+(d.oculto?"R$ ••••":reais(d.saldo));
+const botao=(pai,rotulo,acao,cls)=>{const b=document.createElement("button");b.textContent=rotulo;b.className=cls||"";b.onclick=acao;pai.appendChild(b);return b};
+const sec=document.createElement("section");sec.className="panel";sec.innerHTML='<h2>COMPRAS DA CASA</h2><div id="saldoTxt"></div><div class="row"><input id="saldoIn" inputmode="decimal" placeholder="Saldo real (R$)"></div><div id="prodLista"></div>';
+document.querySelector("main").appendChild(sec);
+const linha=el("saldoIn").parentNode;
+botao(linha,"SALVAR SALDO",()=>{const n=numero(el("saldoIn").value);if(n===null){setStatus("Digite um valor, como 150,00.");return}d.saldo=n;el("saldoIn").value="";salvar();mostrar()},"primary");
+botao(linha,"ESCONDER / MOSTRAR",()=>{d.oculto=!d.oculto;salvar();mostrar()});
+botao(linha,"DESFAZER ÚLTIMA",()=>{if(!d.ultima)return;if(d.saldo!==null)d.saldo=Math.round((d.saldo+d.ultima)*100)/100;d.ultima=null;salvar();mostrar()});
+function mostrar(){el("saldoTxt").textContent=texto();if(el("arSaldo"))el("arSaldo").textContent=texto();const l=el("prodLista");l.textContent="";
+const itens=Object.entries(d.produtos);if(!itens.length)l.textContent="Nenhum produto cadastrado. Cadastre pela câmera.";
+itens.forEach(([c,p])=>{const i=document.createElement("div");i.className="item";i.append(p.nome+" · "+reais(p.preco)+" ");botao(i,"EXCLUIR",()=>{delete d.produtos[c];salvar();mostrar()});l.appendChild(i)})}
+const tela=el("ar"),base=el("arBase");if(!tela||!base){mostrar();return}
+el("arHud").insertAdjacentHTML("beforeend",'<div id="arSaldo"></div>');
+tela.insertAdjacentHTML("beforeend",'<div id="arCard"></div>');
+const card=el("arCard");let lendo=false,ocupado=false,detector=null,ignorar="",ate=0;
+const fechar=()=>{card.style.display="none";card.textContent="";ate=Date.now()+3000};
+function abrirCard(codigo){ignorar=codigo;const p=d.produtos[codigo]||{nome:"",preco:""};card.textContent="";card.style.display="block";
+const t=document.createElement("b");t.textContent=d.produtos[codigo]?"Produto reconhecido":"Produto novo";
+const nome=document.createElement("input"),preco=document.createElement("input");nome.placeholder="Nome do produto";nome.value=p.nome;preco.placeholder="Preço (R$)";preco.inputMode="decimal";preco.value=String(p.preco).replace(".",",");card.append(t,nome,preco);
+const gravar=comprar=>{const n=numero(preco.value);if(!nome.value.trim()||n===null){t.textContent="Preencha nome e preço";return}d.produtos[codigo]={nome:nome.value.trim(),preco:n};
+if(comprar){if(d.saldo===null){t.textContent="Informe o saldo real primeiro, em Compras da Casa";salvar();return}d.saldo=Math.round((d.saldo-n)*100)/100;d.ultima=n;if(navigator.vibrate)navigator.vibrate(150)}salvar();mostrar();fechar()};
+botao(card,"COMPRAR",()=>gravar(true),"good");botao(card,"SÓ CADASTRAR",()=>gravar(false),"primary");botao(card,"CANCELAR",fechar)}
+const ler=botao(base,"LER PRODUTO",async()=>{if(lendo){lendo=false;ler.textContent="LER PRODUTO";return}
+if(!("BarcodeDetector"in window)){el("arInfo").textContent="Este navegador não lê código de barras.";return}
+detector=detector||new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});lendo=true;ler.textContent="PARAR LEITURA"},"primary");
+botao(base,"ESCONDER SALDO",()=>{d.oculto=!d.oculto;salvar();mostrar()});
+setInterval(async()=>{if(tela.style.display!=="block"){if(lendo){lendo=false;ler.textContent="LER PRODUTO"}card.style.display="none";return}
+if(!lendo||ocupado||card.style.display==="block"||Date.now()<ate&&!ignorar)return;ocupado=true;
+try{const r=await detector.detect(tela.querySelector("video"));if(r.length&&lendo){const c=r[0].rawValue;if(!(c===ignorar&&Date.now()<ate))abrirCard(c)}}catch(e){}ocupado=false},500);
+mostrar()});
 </script>
 </body>
 </html>
